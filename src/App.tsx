@@ -40,6 +40,10 @@ import {
   shuffleArrayWithSeed
 } from './utils/gameHelpers';
 
+// クラウドDB保存・ログインUIの有効/無効フラグ
+// false の場合は登録・ログインなしでローカルストレージのみで動作する前バージョンとして運用
+const CLOUD_SAVE_ENABLED = false;
+
 export default function App() {
   // ----------------------------------------------------
   // PWA関連のステート & インストール処理
@@ -181,6 +185,14 @@ export default function App() {
   // ルーティング（/admin URL直接アクセス検知）
   // ----------------------------------------------------
   useEffect(() => {
+    if (!CLOUD_SAVE_ENABLED) {
+      if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
+        setScreen('title');
+        window.history.replaceState({}, '', '/');
+      }
+      return;
+    }
+
     const checkAdminRoute = () => {
       if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
         if (currentUserProfile && currentUserProfile.role !== 'admin') {
@@ -203,6 +215,11 @@ export default function App() {
 
   // 生徒アカウントが admin 画面に遷移した場合はタイトルへ戻す
   useEffect(() => {
+    if (!CLOUD_SAVE_ENABLED && screen === 'admin') {
+      setScreen('title');
+      window.history.replaceState({}, '', '/');
+      return;
+    }
     if (screen === 'admin' && currentUserProfile && currentUserProfile.role !== 'admin') {
       setScreen('title');
       window.history.replaceState({}, '', '/');
@@ -383,7 +400,7 @@ export default function App() {
       secureStorage.setItem('it-rogue-save-data', JSON.stringify(dataToSave));
 
       // 2. ログインユーザーが存在する場合はSupabaseクラウドへ非同期同期 (user_metadata + game_saves)
-      if (currentUser?.id) {
+      if (CLOUD_SAVE_ENABLED && currentUser?.id) {
         setIsSyncing(true);
         upsertGameSave(currentUser.id, dataToSave).then(() => {
           setLastSyncTime(new Date().toLocaleTimeString());
@@ -451,6 +468,29 @@ export default function App() {
   // ----------------------------------------------------
   useEffect(() => {
     let isMounted = true;
+
+    // クラウドDB保存がオフの場合はローカルストレージのみから即座に復元（ログイン・登録モーダルを出さない）
+    if (!CLOUD_SAVE_ENABLED) {
+      loadSaveData(null).finally(() => {
+        if (isMounted) setHasLoaded(true);
+      });
+
+      try {
+        const dataStr = secureStorage.getItem('it-rogue-save-data');
+        let collected: string[] = [];
+        if (dataStr) {
+          const parsed = JSON.parse(dataStr) as SaveData;
+          collected = parsed.collectedCards || [];
+        }
+        prevCollectorLevelRef.current = calculateCollectorLevel(collected);
+      } catch (e) {
+        prevCollectorLevelRef.current = 1;
+      }
+
+      return () => {
+        isMounted = false;
+      };
+    }
 
     // 初期セッションチェック & 初回起動時の新規登録モーダル判定
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -1806,8 +1846,8 @@ export default function App() {
           onInstallApp={handleInstallApp}
           isDailyDone={isDailyChallengeCompleted}
           isTimeAttackUnlocked={isTimeAttackUnlocked}
-          userProfile={currentUserProfile}
-          onOpenAuth={() => {
+          userProfile={CLOUD_SAVE_ENABLED ? currentUserProfile : null}
+          onOpenAuth={CLOUD_SAVE_ENABLED ? () => {
             if (currentUserProfile && (!currentUserProfile.student_year || !currentUserProfile.student_name)) {
               setAuthModalMode('signup');
             } else {
@@ -1815,18 +1855,18 @@ export default function App() {
             }
             setIsFirstLaunchPrompt(false);
             setIsAuthModalOpen(true);
-          }}
-          onLogout={handleLogout}
-          onOpenAdmin={currentUserProfile?.role === 'admin' ? () => {
+          } : undefined}
+          onLogout={CLOUD_SAVE_ENABLED ? handleLogout : undefined}
+          onOpenAdmin={CLOUD_SAVE_ENABLED && currentUserProfile?.role === 'admin' ? () => {
             setScreen('admin');
             window.history.pushState({}, '', '/admin');
           } : undefined}
-          isSyncing={isSyncing}
-          onManualSync={handleManualSync}
+          isSyncing={CLOUD_SAVE_ENABLED ? isSyncing : false}
+          onManualSync={CLOUD_SAVE_ENABLED ? handleManualSync : undefined}
         />
       )}
 
-      {screen === 'admin' && (
+      {CLOUD_SAVE_ENABLED && screen === 'admin' && (
         <AdminDashboard
           currentUserProfile={currentUserProfile}
           currentSaveData={currentSaveData}
@@ -1925,10 +1965,10 @@ export default function App() {
           collectedIds={player.collectedCards}
           onBack={() => setScreen('title')}
           onResetData={handleResetAllData}
-          userProfile={currentUserProfile}
+          userProfile={CLOUD_SAVE_ENABLED ? currentUserProfile : null}
           onDebugGoToResult={handleDebugGoToResult}
-          onManualSync={handleManualSync}
-          isSyncing={isSyncing}
+          onManualSync={CLOUD_SAVE_ENABLED ? handleManualSync : undefined}
+          isSyncing={CLOUD_SAVE_ENABLED ? isSyncing : false}
         />
       )}
 
@@ -1961,24 +2001,26 @@ export default function App() {
       )}
 
       {/* 認証モーダル */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        initialMode={authModalMode}
-        isFirstLaunch={isFirstLaunchPrompt}
-        onClose={() => setIsAuthModalOpen(false)}
-        onSuccess={async () => {
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session?.user) {
-            setCurrentUser(session.user);
-            const profile = await getUserProfile(session.user.id);
-            setCurrentUserProfile(profile);
-            await loadSaveData(session.user.id);
-          }
-        }}
-      />
+      {CLOUD_SAVE_ENABLED && (
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          initialMode={authModalMode}
+          isFirstLaunch={isFirstLaunchPrompt}
+          onClose={() => setIsAuthModalOpen(false)}
+          onSuccess={async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.user) {
+              setCurrentUser(session.user);
+              const profile = await getUserProfile(session.user.id);
+              setCurrentUserProfile(profile);
+              await loadSaveData(session.user.id);
+            }
+          }}
+        />
+      )}
 
       {/* ワンタイムパスワード変更（強制）モーダル */}
-      {currentUser && currentUserProfile?.must_change_password && (
+      {CLOUD_SAVE_ENABLED && currentUser && currentUserProfile?.must_change_password && (
         <ForcePasswordChangeModal
           isOpen={Boolean(currentUserProfile?.must_change_password)}
           userId={currentUser.id}

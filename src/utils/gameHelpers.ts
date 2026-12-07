@@ -209,22 +209,125 @@ export function generateActivePracticalProblem(pq: PracticalQuestion): ActivePro
   };
 }
 
-// 関連単位・仲間用語グループの定義（正解がグループに属する場合、同グループの項目をダミーに優先配置）
-const UNIT_GROUPS: string[][] = [
-  ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'バイト', 'キロバイト', 'メガバイト', 'ギガバイト', 'テラバイト', 'ペタバイト', 'bit', 'ビット'],
-  ['s', '秒', 'ms', 'ミリ秒', 'μs', 'マイクロ秒', 'ns', 'ナノ秒', 'ps', 'ピコ秒'],
-  ['bps', 'Kbps', 'Mbps', 'Gbps', 'Tbps'],
-  ['2進数', '8進数', '10進数', '16進数', '2進法', '8進法', '10進法', '16進法'],
-  ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR', 'AND回路', 'OR回路', 'NOT回路', 'NAND回路', 'NOR回路', 'XOR回路'],
-  ['LAN', 'WAN', 'MAN', 'WLAN', 'SAN'],
-  ['HTTP', 'HTTPS', 'FTP', 'SMTP', 'POP3', 'IMAP', 'DNS', 'DHCP', 'TCP', 'UDP', 'IP', 'SSH', 'SSL/TLS'],
-  ['共通鍵暗号', '公開鍵暗号', 'ハイブリッド暗号', 'ハッシュ関数', 'デジタル署名'],
-  ['JPEG', 'PNG', 'GIF', 'BMP', 'SVG', 'MP3', 'MP4', 'WAV', 'PDF', 'CSV']
+// 密接に関連する用語・単位・概念グループ（完全一致で判定。小さいグループほど優先度を高く扱う）
+const PEER_GROUPS: string[][] = [
+  // 単位系（最優先）
+  ['ms', 'μs', 'ns', 'ps', 'fs'],
+  ['KB', 'MB', 'GB', 'TB', 'PB'],
+  ['ビット', 'バイト', 'KB', 'MB', 'GB', 'TB', 'PB'],
+  ['dpi', 'ppi', 'ポイント', 'ドット', '画素', '解像度'],
+  // 統計・尺度系
+  ['尺度水準', '量的データ', '質的データ', '代表値', '偏差', '分散', '標準偏差'],
+  ['全数調査', '標本調査', '母集団', '標本', '標本誤差', '外れ値', '欠損値'],
+  ['度数分布表', 'ヒストグラム', '箱ひげ図', '散布図', '相関', 'パレート図', 'ABC 分析', '時系列分析'],
+  ['棒グラフ', '円グラフ', '折れ線グラフ', '複合グラフ', 'レーダーチャート', 'Ｚグラフ'],
+  // 第1章 情報社会・デザイン・法規
+  ['データ', '情報', '情報処理', '情報システム', 'データベース', 'ビッグデータ', 'データマイニング'],
+  ['機械学習', '人工知能（AI）', 'データマイニング', 'シミュレーション'],
+  ['仮想現実（VR）', '拡張現実（AR）', '複合現実（MR）'],
+  ['インターネットバンキング', 'オンラインショッピング', '電子発注システム（EOS）', '電子商取引（EC）'],
+  ['バーコード', '非接触型 IC', 'RFID', 'GPS'],
+  ['ユニバーサルデザイン', 'ユーザビリティ', 'アクセシビリティ', 'ユーザインタフェース', 'ピクトグラム'],
+  ['可読性', '視認性', '判読性'],
+  ['フォント', 'ポイント', 'ピクトグラム'],
+  ['色相', '明度', '彩度', '色彩', '色相環', '補色', '光の三原色', '色の三原色'],
+  ['フィッシング詐欺', 'ワンクリック詐欺', '有害サイト', 'なりすまし', '情報モラル'],
+  ['オプトイン', 'オプトアウト', 'プライバシー', '個人情報保護法', '個人識別符号'],
+  ['不正アクセス禁止法', '個人情報保護法', '著作権法', '知的財産権', '著作権', '肖像権', 'クリエイティブ・コモンズ'],
+  // 第2章 コンピュータ・ネットワーク・セキュリティ
+  ['五大装置', '入力装置', '制御装置', '記憶装置', '演算装置', '出力装置', '中央処理装置（CPU）'],
+  ['主記憶装置', '補助記憶装置', 'RAM', 'ROM', 'VRAM', 'フラッシュメモリ'],
+  ['HDD', 'SSD', '光学ドライブ', 'USB メモリ', 'SD メモリカード'],
+  ['デジタル', 'アナログ', '2進数', '基数変換', '標本化', '量子化', '符号化'],
+  ['インタフェース', 'USB', 'HDMI', 'Bluetooth', 'RFID'],
+  ['ソフトウェア', 'オペレーティングシステム（OS）', 'アプリケーションソフトウェア', 'オープンソースソフトウェア（OSS）', 'フリーウェア', 'シェアウェア', 'サイトライセンス', 'デバイスドライバ'],
+  ['インストール', 'アンインストール', 'アップデート', 'パッチ', 'セキュリティパッチ', 'バグ'],
+  ['ファイル', 'ファイル名', 'テキストファイル', 'バイナリファイル', 'フォーマット', 'フォルダ', '拡張子', '圧縮', '解凍'],
+  ['アナログ回線', 'デジタル回線', 'データ通信', '情報通信ネットワーク', '光ファイバ'],
+  ['LAN', '無線 LAN', '有線 LAN', 'WAN', 'Wi-Fi', 'アクセスポイント'],
+  ['サーバ名', 'ドメイン名', 'IP アドレス', 'DNS', 'URL', 'プロトコル'],
+  ['インターネット', 'WWW', 'プロバイダ', 'Web ページ', 'ブラウザ', 'Web サーバ', 'ハイパーリンク', 'HTML'],
+  ['電子メール', 'HTML メール', 'Web メール', 'メールサーバ', 'メールボックス', 'メーリングリスト', '添付ファイル'],
+  ['TO', 'CC', 'BCC'],
+  ['アップロード', 'ダウンロード', '検索エンジン', 'コンテンツフィルタリング', 'ブラックリスト方式', 'ホワイトリスト方式'],
+  ['サイバー攻撃', 'マルウェア', 'コンピュータウイルス', 'スパイウェア', 'トロイの木馬', 'ワーム', 'ランサムウェア', 'アドウェア'],
+  ['迷惑メール', 'スパムメール', 'セキュリティホール', 'インシデント'],
+  ['情報セキュリティ', '機密性', '完全性', '可用性'],
+  ['バックアップ', 'ウイルス対策ソフトウェア', 'パターンファイル', 'セキュリティパッチ', 'アップデート'],
+  ['認証', 'ログイン', 'ログアウト', 'ワンタイムパスワード', 'アクセス権', 'ユーザ ID', 'パスワード'],
+  ['暗号化', '復号', '暗号文'],
+  // 第3章 問題解決・モデル化・アルゴリズム
+  ['ロジカルシンキング', 'ロジックツリー', 'MECE', 'デシジョンテーブル', 'ガントチャート', 'SWOT 分析', '特性要因図', 'PDCA', 'ブレーンストーミング', 'KJ 法', 'PPM 分析'],
+  ['シミュレーション', 'モデル化', '動的モデル', '静的モデル', '確定的モデル', '確率的モデル', 'モンテカルロ法'],
+  ['アルゴリズム', 'プログラム', 'プログラム言語', 'プログラミング', '順次構造', '選択構造', '繰り返し構造', 'トレース', '流れ図'],
 ];
+
+// 用語選択問題（def_to_term）で、問題集に未登録の同種単位・尺度名などを誤答候補として補完するマップ
+const EXTRA_TERM_DISTRACTORS: Record<string, string[]> = {
+  '尺度水準': ['名目尺度', '順序尺度', '間隔尺度', '比例尺度'],
+  'ms': ['s', 'cs', 'ds', 'as', 'zs'],
+  'μs': ['s', 'cs', 'ds', 'as', 'zs'],
+  'ns': ['s', 'cs', 'ds', 'as', 'zs'],
+  'ps': ['s', 'cs', 'ds', 'as', 'zs'],
+  'fs': ['s', 'cs', 'ds', 'as', 'zs'],
+  'KB': ['EB', 'ZB', 'YB', 'B', 'bit'],
+  'MB': ['EB', 'ZB', 'YB', 'B', 'bit'],
+  'GB': ['EB', 'ZB', 'YB', 'B', 'bit'],
+  'TB': ['EB', 'ZB', 'YB', 'B', 'bit'],
+  'PB': ['EB', 'ZB', 'YB', 'B', 'bit'],
+  'dpi': ['lpi', 'fps', 'bps'],
+  'ppi': ['lpi', 'fps', 'bps'],
+  '2進数': ['8進数', '10進数', '16進数'],
+  'TO': ['FROM', 'SUBJECT', 'REPLY-TO'],
+  'CC': ['FROM', 'SUBJECT', 'REPLY-TO'],
+  'BCC': ['FROM', 'SUBJECT', 'REPLY-TO'],
+  'HTML': ['CSS', 'XML', 'JSON'],
+};
+
+// 意味が重複・包含関係にあり「どちらも正解になり得る」ため誤答群から除外する組み合わせ
+const EXCLUDED_DISTRACTORS: Record<string, string[]> = {
+  'LAN': ['無線 LAN', '有線 LAN', 'Wi-Fi'],
+  '無線 LAN': ['Wi-Fi', 'LAN'],
+  '有線 LAN': ['LAN'],
+  'Wi-Fi': ['無線 LAN', 'LAN'],
+  '迷惑メール': ['スパムメール'],
+  'スパムメール': ['迷惑メール'],
+  'オンラインショッピング': ['電子商取引（EC）'],
+  '電子商取引（EC）': ['オンラインショッピング'],
+  'パッチ': ['セキュリティパッチ', 'アップデート'],
+  'セキュリティパッチ': ['パッチ', 'アップデート'],
+  'アップデート': ['パッチ', 'セキュリティパッチ'],
+  '非接触型 IC': ['RFID'],
+  'RFID': ['非接触型 IC'],
+  '記憶装置': ['主記憶装置', '補助記憶装置', 'RAM', 'ROM'],
+  '主記憶装置': ['記憶装置', 'RAM'],
+  '補助記憶装置': ['記憶装置'],
+  'RAM': ['主記憶装置', '記憶装置'],
+  'ROM': ['記憶装置'],
+  'ドット': ['画素'],
+  '画素': ['ドット'],
+  'ソフトウェア': ['プログラム', 'アプリケーションソフトウェア'],
+  'プログラム': ['ソフトウェア'],
+  'アプリケーションソフトウェア': ['ソフトウェア'],
+  'サーバ': ['Web サーバ', 'メールサーバ'],
+};
+
+// 用語名の接尾辞パターン（同じ接尾辞を持つ用語同士を優先的に並べる）
+const TERM_SUFFIX_PATTERNS = [
+  '分析', 'グラフ', 'チャート', 'モデル', '構造', '装置', 'ファイル',
+  'メール', '方式', 'ウェア', '法', '権', '性', '詐欺', 'サーバ',
+  '現実', 'パッチ', '調査', '誤差', '変換', '尺度', '回線', 'メモリ',
+  'ドライブ', 'カード', 'ネットワーク', 'システム', 'ライセンス', '図'
+];
+
+function getMatchingSuffixes(termName: string): string[] {
+  return TERM_SUFFIX_PATTERNS.filter(suffix => termName.endsWith(suffix));
+}
 
 /**
  * 動的な選択肢生成と問題オブジェクトの作成
- * 同一単位/関連用語グループ→同一クラスタ→同一カテゴリ→全体の優先順位でダミーを集める
+ * 1. どちらも正解になり得る紛らわしい用語を除外
+ * 2. 同一単位/尺度/密接グループ→同一単元(cluster)→同系統接尾辞→同大単元の優先順位で高品質な誤答を選定
  */
 export function generateActiveProblem(
   raw: RawProblem,
@@ -232,61 +335,92 @@ export function generateActiveProblem(
   choiceCount: number,
   allProblems: RawProblem[]
 ): ActiveProblem {
-  // まず正解の定義
   const correctText = type === 'term_to_def' ? raw.definition : raw.termName;
-
-  // ダミー選択肢候補を集める
-  let dummyCandidates = allProblems.filter(p => p.id !== raw.id);
-
-  // 0. 関連単位・仲間用語グループの検出
   const targetTerm = raw.termName.trim();
-  const matchedGroup = UNIT_GROUPS.find(group =>
-    group.some(item => item.toLowerCase() === targetTerm.toLowerCase() || targetTerm.toLowerCase().includes(item.toLowerCase()))
+  const excludedSet = new Set(
+    (EXCLUDED_DISTRACTORS[targetTerm] || []).map(t => t.toLowerCase())
   );
 
-  let groupDummies: RawProblem[] = [];
-  if (matchedGroup) {
-    groupDummies = dummyCandidates.filter(p =>
-      matchedGroup.some(item => p.termName.toLowerCase() === item.toLowerCase() || p.termName.toLowerCase().includes(item.toLowerCase()))
-    );
-  }
+  // 1. 除外リスト＆自分自身を除いた候補プールを作成
+  const dummyCandidates = allProblems.filter(p => {
+    if (p.id === raw.id) return false;
+    const candTerm = p.termName.trim();
+    if (candTerm.toLowerCase() === targetTerm.toLowerCase()) return false;
+    if (excludedSet.has(candTerm.toLowerCase())) return false;
+    return true;
+  });
 
-  // 1. 同一クラスタのダミー
-  let clusterDummies = dummyCandidates.filter(p => p.clusterId === raw.clusterId && !groupDummies.includes(p));
-  // 2. 同一カテゴリのダミー（もしクラスタだけで足りなければ）
-  let categoryDummies = dummyCandidates.filter(p => p.category === raw.category && p.clusterId !== raw.clusterId && !groupDummies.includes(p));
-  // 3. その他のダミー
-  let otherDummies = dummyCandidates.filter(p => p.category !== raw.category && p.clusterId !== raw.clusterId && !groupDummies.includes(p));
+  // 2. ターゲット用語が属する PEER_GROUPS をすべて取得（完全一致）
+  const matchingGroups = PEER_GROUPS.filter(group =>
+    group.some(item => item.toLowerCase() === targetTerm.toLowerCase())
+  );
+  const targetSuffixes = getMatchingSuffixes(targetTerm);
+  const targetMajorUnit = raw.clusterId.split('-')[0];
 
-  // 優先順位に従って結合（シャッフルしてバラけさせる）
-  const sortedDummies = [
-    ...shuffleArray(groupDummies),
-    ...shuffleArray(clusterDummies),
-    ...shuffleArray(categoryDummies),
-    ...shuffleArray(otherDummies)
-  ];
+  // 3. 各候補の類似度・良問度スコアを算出
+  const scoredCandidates = dummyCandidates.map(p => {
+    const candTerm = p.termName.trim();
+    let score = 0;
 
-  // ダミーの実際の表示用文字列に変換
-  let dummyStrings = sortedDummies.map(p => (type === 'term_to_def' ? p.definition : p.termName));
-
-  // 用語選択（def_to_term）の場合で同グループが存在する場合、グループの他の用語を直接ダミー先頭に挿入補填する
-  if (type === 'def_to_term' && matchedGroup) {
-    const existingSet = new Set(dummyStrings);
-    const relatedTerms = matchedGroup.filter(t => t.toLowerCase() !== targetTerm.toLowerCase());
-    const shuffledRelated = shuffleArray(relatedTerms);
-    
-    // 先頭から優先的に補填
-    const extraTerms: string[] = [];
-    for (const term of shuffledRelated) {
-      if (!existingSet.has(term)) {
-        extraTerms.push(term);
-        existingSet.add(term);
+    // 同一の密接グループに属する（グループが小さいほど密度が高く最優先）
+    for (const group of matchingGroups) {
+      if (group.some(item => item.toLowerCase() === candTerm.toLowerCase())) {
+        const tightnessBonus = Math.max(400, 2200 - group.length * 100);
+        score = Math.max(score, tightnessBonus);
       }
     }
-    dummyStrings = [...extraTerms, ...dummyStrings];
+
+    // 同一単元（小単元: 例 2-a, 3-a）
+    if (p.clusterId === raw.clusterId) {
+      score += 350;
+    } else if (p.clusterId.split('-')[0] === targetMajorUnit) {
+      // 同一大単元（第1章・第2章・第3章）
+      score += 100;
+    }
+
+    // 同じ接尾辞パターン（○○分析、○○モデル、○○構造、○○装置など）
+    if (targetSuffixes.length > 0 && targetSuffixes.some(s => candTerm.endsWith(s))) {
+      score += 220;
+    }
+
+    // 用語->説明(term_to_def)のとき、説明文の文末・長さのバランスが近いものを微優先
+    if (type === 'term_to_def') {
+      const lenDiff = Math.abs(p.definition.length - raw.definition.length);
+      if (lenDiff <= 15) score += 30;
+    }
+
+    // 同スコア帯でのバリエーションを持たせるための微細ランダム揺らぎ
+    const jitter = Math.random() * 45;
+    return { problem: p, totalScore: score + jitter };
+  });
+
+  scoredCandidates.sort((a, b) => b.totalScore - a.totalScore);
+
+  let dummyStrings = scoredCandidates.map(item =>
+    type === 'term_to_def' ? item.problem.definition : item.problem.termName
+  );
+
+  // 4. 用語選択（def_to_term）かつ専用の補完候補（例: 尺度水準 -> 名目尺度・順序尺度等、単位 -> 補助単位）がある場合
+  if (type === 'def_to_term') {
+    const extraList = EXTRA_TERM_DISTRACTORS[targetTerm];
+    if (extraList && extraList.length > 0) {
+      const filteredExtra = shuffleArray(extraList).filter(
+        t => t.toLowerCase() !== targetTerm.toLowerCase() && !excludedSet.has(t.toLowerCase())
+      );
+      if (targetTerm === '尺度水準') {
+        // ○○尺度を最優先で並べる
+        dummyStrings = [...filteredExtra, ...dummyStrings];
+      } else {
+        // 既存の同グループ用語（ms, μs, ns等）を先頭に残しつつ、足りない分を同じ単位記号で補完
+        const tightPeerCount = scoredCandidates.filter(c => c.totalScore >= 1000).length;
+        const head = dummyStrings.slice(0, tightPeerCount);
+        const tail = dummyStrings.slice(tightPeerCount);
+        dummyStrings = [...head, ...filteredExtra, ...tail];
+      }
+    }
   }
 
-  // ユニークにする（正解テキストも除く）
+  // ユニークにする（正解テキストも除外）
   const uniqueDummies = Array.from(new Set(dummyStrings)).filter(d => d !== correctText);
 
   // 必要数（choiceCount - 1）だけ抽出

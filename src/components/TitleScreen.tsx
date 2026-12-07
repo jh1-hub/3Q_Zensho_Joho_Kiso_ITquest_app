@@ -182,106 +182,108 @@ export default function TitleScreen({
       <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-emerald-200/50 rounded-full blur-3xl pointer-events-none"></div>
 
       {/* トップレール（ユーザー認証 & PWAインストール） */}
-      <div className="max-w-4xl w-full mx-auto flex flex-wrap justify-between items-center z-10 border-b border-blue-200/60 pb-2.5 mb-4 gap-2">
-        {/* ユーザーアカウント状態 */}
-        <div className="flex items-center gap-2">
-          {userProfile ? (
-            <div className="flex items-center gap-2 bg-white/80 backdrop-blur border border-blue-200 py-1 px-2.5 rounded-xl shadow-xs">
-              <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
-                <User size={13} />
-              </div>
-              <div className="text-left">
-                <div className="text-[11px] font-bold text-slate-800 leading-none flex items-center gap-1">
-                  <span>
-                    {userProfile.student_year && userProfile.student_class && userProfile.student_no && userProfile.student_name
-                      ? `${userProfile.student_year}年${userProfile.student_class}組${userProfile.student_no}番 ${userProfile.student_name}`
-                      : userProfile.display_name || '冒険者'}
-                  </span>
-                  {userProfile.role === 'admin' && (
-                    <span className="bg-amber-100 text-amber-800 text-[9px] px-1 py-0.2 rounded font-bold">
-                      先生
+      {(userProfile || onOpenAuth || (installPrompt && onInstallApp)) && (
+        <div className="max-w-4xl w-full mx-auto flex flex-wrap justify-between items-center z-10 border-b border-blue-200/60 pb-2.5 mb-4 gap-2">
+          {/* ユーザーアカウント状態 */}
+          <div className="flex items-center gap-2">
+            {userProfile ? (
+              <div className="flex items-center gap-2 bg-white/80 backdrop-blur border border-blue-200 py-1 px-2.5 rounded-xl shadow-xs">
+                <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
+                  <User size={13} />
+                </div>
+                <div className="text-left">
+                  <div className="text-[11px] font-bold text-slate-800 leading-none flex items-center gap-1">
+                    <span>
+                      {userProfile.student_year && userProfile.student_class && userProfile.student_no && userProfile.student_name
+                        ? `${userProfile.student_year}年${userProfile.student_class}組${userProfile.student_no}番 ${userProfile.student_name}`
+                        : userProfile.display_name || '冒険者'}
                     </span>
-                  )}
-                  {(!userProfile.student_year || !userProfile.student_name) && onOpenAuth && (
-                    <button
-                      onClick={onOpenAuth}
-                      className="bg-red-100 text-red-700 text-[9px] px-1 py-0.2 rounded font-bold hover:bg-red-200 transition"
-                      title="生徒情報（年組番氏名）を登録してください"
-                    >
-                      年組番未登録
-                    </button>
-                  )}
+                    {userProfile.role === 'admin' && (
+                      <span className="bg-amber-100 text-amber-800 text-[9px] px-1 py-0.2 rounded font-bold">
+                        先生
+                      </span>
+                    )}
+                    {(!userProfile.student_year || !userProfile.student_name) && onOpenAuth && (
+                      <button
+                        onClick={onOpenAuth}
+                        className="bg-red-100 text-red-700 text-[9px] px-1 py-0.2 rounded font-bold hover:bg-red-200 transition"
+                        title="生徒情報（年組番氏名）を登録してください"
+                      >
+                        年組番未登録
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[9px] font-medium">
+                    <span className="text-emerald-700 font-bold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      <span>クラウド同期済み ({uniqueCollectedCount}枚)</span>
+                    </span>
+                    {onManualSync && (
+                      <button
+                        onClick={onManualSync}
+                        disabled={isSyncing}
+                        className="text-slate-400 hover:text-blue-600 transition p-0.5 rounded hover:bg-slate-100 disabled:opacity-50 flex items-center gap-0.5"
+                        title="クラウドと最新データを同期"
+                      >
+                        <RefreshCw size={9} className={isSyncing ? 'animate-spin text-blue-600' : ''} />
+                        <span className="text-[8.5px] text-slate-400">{isSyncing ? '同期中...' : '同期'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 text-[9px] font-medium">
-                  <span className="text-emerald-700 font-bold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>クラウド同期済み ({uniqueCollectedCount}枚)</span>
-                  </span>
-                  {onManualSync && (
-                    <button
-                      onClick={onManualSync}
-                      disabled={isSyncing}
-                      className="text-slate-400 hover:text-blue-600 transition p-0.5 rounded hover:bg-slate-100 disabled:opacity-50 flex items-center gap-0.5"
-                      title="クラウドと最新データを同期"
-                    >
-                      <RefreshCw size={9} className={isSyncing ? 'animate-spin text-blue-600' : ''} />
-                      <span className="text-[8.5px] text-slate-400">{isSyncing ? '同期中...' : '同期'}</span>
-                    </button>
-                  )}
-                </div>
+
+                {/* 管理者ボタン（adminのみ表示） */}
+                {onOpenAdmin && userProfile?.role === 'admin' && (
+                  <button
+                    onClick={onOpenAdmin}
+                    className="ml-1 flex items-center gap-1 font-bold text-[10px] px-2 py-1 rounded-lg shadow-xs transition bg-amber-500 hover:bg-amber-400 text-slate-950"
+                    title="先生・管理者ダッシュボードを開く"
+                  >
+                    <ShieldCheck size={12} className="text-slate-950" />
+                    <span>管理画面</span>
+                  </button>
+                )}
+
+                {/* ログアウトボタン */}
+                {onLogout && (
+                  <button
+                    onClick={onLogout}
+                    className="ml-1 text-slate-400 hover:text-slate-600 p-1 rounded transition"
+                    title="ログアウト"
+                  >
+                    <LogOut size={13} />
+                  </button>
+                )}
               </div>
-
-              {/* 管理者ボタン（adminのみ表示） */}
-              {onOpenAdmin && userProfile?.role === 'admin' && (
+            ) : onOpenAuth ? (
+              <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5">
+                <span className="text-[9px] text-amber-900 bg-amber-100/90 border border-amber-300/80 px-2 py-1 rounded-lg font-bold shadow-xs">
+                  💡 ログインで別ブラウザ・スマホへ引き継ぎ可能
+                </span>
                 <button
-                  onClick={onOpenAdmin}
-                  className="ml-1 flex items-center gap-1 font-bold text-[10px] px-2 py-1 rounded-lg shadow-xs transition bg-amber-500 hover:bg-amber-400 text-slate-950"
-                  title="先生・管理者ダッシュボードを開く"
+                  onClick={onOpenAuth}
+                  className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-xs hover:shadow transition active:scale-95 cursor-pointer"
                 >
-                  <ShieldCheck size={12} className="text-slate-950" />
-                  <span>管理画面</span>
+                  <LogIn size={13} className="text-white" />
+                  <span>新規登録 / ログイン</span>
                 </button>
-              )}
+              </div>
+            ) : null}
+          </div>
 
-              {/* ログアウトボタン */}
-              {onLogout && (
-                <button
-                  onClick={onLogout}
-                  className="ml-1 text-slate-400 hover:text-slate-600 p-1 rounded transition"
-                  title="ログアウト"
-                >
-                  <LogOut size={13} />
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5">
-              <span className="text-[9px] text-amber-900 bg-amber-100/90 border border-amber-300/80 px-2 py-1 rounded-lg font-bold shadow-xs">
-                💡 ログインで別ブラウザ・スマホへ引き継ぎ可能
-              </span>
-              <button
-                onClick={onOpenAuth}
-                className="flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-xs hover:shadow transition active:scale-95 cursor-pointer"
-              >
-                <LogIn size={13} className="text-white" />
-                <span>新規登録 / ログイン</span>
-              </button>
-            </div>
-          )}
+          {/* PWAインストールボタン */}
+          {installPrompt && onInstallApp ? (
+            <button
+              onClick={onInstallApp}
+              className="flex items-center gap-1 bg-gradient-to-r from-yellow-500 to-amber-500 text-yellow-950 font-black text-[11px] px-2.5 py-1 rounded-lg border border-yellow-300 shadow-md hover:scale-[1.03] active:scale-95 transition-all cursor-pointer select-none"
+              id="pwa-install-header-btn"
+            >
+              <Download size={11} className="animate-bounce" />
+              <span>アプリをインストール</span>
+            </button>
+          ) : null}
         </div>
-
-        {/* PWAインストールボタン */}
-        {installPrompt && onInstallApp ? (
-          <button
-            onClick={onInstallApp}
-            className="flex items-center gap-1 bg-gradient-to-r from-yellow-500 to-amber-500 text-yellow-950 font-black text-[11px] px-2.5 py-1 rounded-lg border border-yellow-300 shadow-md hover:scale-[1.03] active:scale-95 transition-all cursor-pointer select-none"
-            id="pwa-install-header-btn"
-          >
-            <Download size={11} className="animate-bounce" />
-            <span>アプリをインストール</span>
-          </button>
-        ) : null}
-      </div>
+      )}
 
       {/* メインヒーロー領域 */}
       <div className="max-w-4xl w-full mx-auto flex flex-col items-center text-center my-auto py-8 z-10 gap-6">

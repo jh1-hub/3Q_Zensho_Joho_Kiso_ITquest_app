@@ -1404,7 +1404,11 @@ export default function StatsScreen({
                 </div>
 
                 <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[10px] text-amber-800 leading-normal font-semibold">
-                  🔹 <strong>クラウド自動同期：</strong> 入力した年・組・番・氏名は自動保存され、ログイン中のアカウントおよび先生の成績管理画面と双方向で同期されます。
+                  {onManualSync ? (
+                    <>🔹 <strong>クラウド自動同期：</strong> 入力した年・組・番・氏名は自動保存され、ログイン中のアカウントおよび先生の成績管理画面と双方向で同期されます。</>
+                  ) : (
+                    <>🔹 <strong>自動保存：</strong> 入力した年・組・番・氏名はブラウザのストレージに自動保存されます。</>
+                  )}
                 </div>
               </div>
 
