@@ -89,3 +89,111 @@
 .animate-flash-gold {
   animation: flash-damage-gold 0.4s ease-in-out;
 }
+
+/* ===================================================
+   High-Quality Mode Visual Effects (Compositor-Safe)
+   =================================================== */
+@keyframes hq-idle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes hq-mote-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(10px, -18px, 0) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+@keyframes hq-foil-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+@keyframes hq-slash-pop {
+  0% {
+    transform: scale(0.65) rotate(-8deg);
+    opacity: 0.2;
+  }
+  40% {
+    transform: scale(1.12) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(4deg);
+    opacity: 0.9;
+  }
+}
+
+.hq-idle-float {
+  animation: hq-idle-float 3.6s ease-in-out infinite;
+}
+
+.hq-mote-drift {
+  animation: hq-mote-drift 10s ease-in-out infinite;
+}
+
+.hq-slash-pop {
+  animation: hq-slash-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hq-foil-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.hq-foil-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: hq-foil-sweep 4.5s ease-in-out infinite;
+}
+
+.hq-bar-gloss {
+  position: relative;
+  overflow: hidden;
+}
+
+.hq-bar-gloss::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent);
+  pointer-events: none;
+}
+
+.hq-rpg-panel {
+  box-shadow:
+    0 14px 30px -10px rgba(15, 23, 42, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-idle-float,
+  .hq-mote-drift,
+  .hq-slash-pop,
+  .hq-foil-sheen::after {
+    animation: none !important;
+  }
+}
+

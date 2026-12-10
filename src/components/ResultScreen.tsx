@@ -9,6 +9,9 @@ import { PlayerState, TermCard } from '../types';
 import { TERM_CARDS } from '../data/problems';
 import { getTermEmoji } from '../utils/gameHelpers';
 import { playSE } from '../utils/sound';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
+import HqTermBadge from './HqTermBadge';
 
 interface ResultScreenProps {
   isWin: boolean;
@@ -35,6 +38,7 @@ export default function ResultScreen({
   onRestart,
   onBackToTitle
 }: ResultScreenProps) {
+  const { isHQ } = useGraphicsQuality();
   const [selectedDetailCard, setSelectedDetailCard] = useState<TermCard | null>(null);
 
   // 実時間、ペナルティ時間、総計算時間
@@ -159,6 +163,8 @@ export default function ResultScreen({
         isWin ? 'border-yellow-400' : 'border-red-650'
       }`}
     >
+      <HqBackdrop variant={isWin ? 'victory' : 'sanctum'} />
+      <HqBackdrop variant={isWin ? 'victory' : 'sanctum'} />
       
       {/* Local interactive/celebratory animation rule injection */}
       {isWin && (
@@ -248,7 +254,11 @@ export default function ResultScreen({
             </div>
             
             {/* 討伐記念クリアグラフィック画像 */}
-            <div className="w-full overflow-hidden rounded-2xl border border-slate-850 bg-black flex justify-center items-center p-1.5 max-w-2xl mx-auto shadow-[0_8px_30px_rgba(0,0,0,0.95)]">
+            <div className={`w-full overflow-hidden rounded-2xl border bg-black flex justify-center items-center p-1.5 max-w-2xl mx-auto ${
+              isHQ
+                ? 'border-amber-400/60 ring-2 ring-yellow-300/20 shadow-[0_12px_40px_rgba(250,204,21,0.28)]'
+                : 'border-slate-850 shadow-[0_8px_30px_rgba(0,0,0,0.95)]'
+            }`}>
               <img 
                 src={getImagePath(heroRank.image)} 
                 alt={heroRank.title} 
@@ -363,9 +373,13 @@ export default function ResultScreen({
                         </span>
                       )}
 
-                      <span className="text-3xl select-none shrink-0 p-2 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center">
-                        {emoji}
-                      </span>
+                      {isHQ ? (
+                        <HqTermBadge cardId={card.id} rarity={card.rarity} size="md" />
+                      ) : (
+                        <span className="text-3xl select-none shrink-0 p-2 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center">
+                          {emoji}
+                        </span>
+                      )}
 
                       <div className="flex flex-col min-w-0 flex-1 justify-between">
                         <div>
@@ -446,7 +460,11 @@ export default function ResultScreen({
 
               <div className="border-b border-slate-800 pb-3 mt-1">
                 <h3 className="font-black text-2xl md:text-3xl text-yellow-350 tracking-wider font-sans flex items-center gap-3">
-                  <span className="text-4xl md:text-5xl shrink-0 mr-1">{getTermEmoji(selectedDetailCard.id)}</span>
+                  {isHQ ? (
+                    <HqTermBadge cardId={selectedDetailCard.id} rarity={selectedDetailCard.rarity} size="lg" className="mr-1" />
+                  ) : (
+                    <span className="text-4xl md:text-5xl shrink-0 mr-1">{getTermEmoji(selectedDetailCard.id)}</span>
+                  )}
                   <span className="truncate">{selectedDetailCard.name}</span>
                 </h3>
               </div>
@@ -516,7 +534,7 @@ export default function ResultScreen({
                   <div key={termName} className="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex flex-col gap-1">
                      <div className="flex justify-between items-center text-xs">
                       <span className="font-black text-red-405 font-sans flex items-center gap-1.5">
-                        {termCard ? <span>{getTermEmoji(termCard.id)}</span> : null}
+                        {termCard ? (isHQ ? <HqTermBadge cardId={termCard.id} rarity={termCard.rarity} size="xs" /> : <span>{getTermEmoji(termCard.id)}</span>) : null}
                         <span>{termName}</span>
                       </span>
                       <span className="text-[9px] text-slate-500 font-mono">

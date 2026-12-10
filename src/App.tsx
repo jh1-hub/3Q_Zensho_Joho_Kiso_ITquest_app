@@ -18,6 +18,7 @@ import { SoundToggleButton } from './components/SoundToggleButton';
 import { AuthModal } from './components/AuthModal';
 import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { AdminDashboard } from './components/AdminDashboard';
+import { GraphicsProvider } from './contexts/GraphicsContext';
 import { secureStorage } from './utils/secureStorage';
 import { STORY_CARDS, StoryCard } from './data/stories';
 import { supabase, getUserProfile, getGameSave, upsertGameSave, mergeSaveData, ensureUserRecordExists } from './lib/supabaseClient';
@@ -1827,6 +1828,7 @@ export default function App() {
   // レンダリング処理
   // ----------------------------------------------------
   return (
+    <GraphicsProvider>
     <div className="bg-slate-900 min-h-screen text-slate-100 flex flex-col justify-between relative">
       {screen === 'title' && (
         <TitleScreen
@@ -2032,5 +2034,6 @@ export default function App() {
         />
       )}
     </div>
+    </GraphicsProvider>
   );
 }

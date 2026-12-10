@@ -10,6 +10,9 @@ import { TERM_CARDS, CLUSTERS, quizCategories } from '../data/problems';
 import { calculatePlayerBonus, getTermEmoji } from '../utils/gameHelpers';
 import { STORY_CARDS, StoryCard } from '../data/stories';
 import { secureStorage } from '../utils/secureStorage';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
+import HqTermBadge from './HqTermBadge';
 
 const CHAPTERS = [
   { id: 1, name: '第一章 伝説の時代', range: '第1頁〜第30頁', minPage: 1, maxPage: 30 },
@@ -25,6 +28,7 @@ interface CardCollectionProps {
 }
 
 export default function CardCollection({ collectedIds, onBack, playerLevel }: CardCollectionProps) {
+  const { isHQ } = useGraphicsQuality();
   const [selectedCard, setSelectedCard] = React.useState<TermCard | null>(null);
   const [selectedStoryCard, setSelectedStoryCard] = React.useState<StoryCard | null>(null);
   const [versionIndex, setVersionIndex] = React.useState<number>(0);
@@ -162,6 +166,8 @@ export default function CardCollection({ collectedIds, onBack, playerLevel }: Ca
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-300 via-sky-101 to-emerald-100 text-slate-800 p-4 md:p-6 flex flex-col font-sans select-none relative overflow-hidden border-t-8 border-blue-600">
+      <HqBackdrop variant="world" />
+      <HqBackdrop variant="world" />
       
       {/* 優しい王道ファンタジーを感じる陽光 (トップページと統一) */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0%,transparent_80%)] pointer-events-none"></div>
@@ -567,7 +573,7 @@ export default function CardCollection({ collectedIds, onBack, playerLevel }: Ca
                                       }}
                                       className={`group relative rounded-2xl border text-left p-5 flex flex-col justify-between transition-all duration-300 min-h-[225px] shadow-sm select-none ${
                                         collected
-                                          ? `${rarityStyle} hover:-translate-y-1.5 hover:shadow-xl hover:border-blue-500 cursor-pointer`
+                                          ? `${rarityStyle} ${isHQ && (card.rarity === 'SR' || card.rarity === 'UR' || card.rarity === 'LG') ? 'hq-foil-sheen' : ''} hover:-translate-y-1.5 hover:shadow-xl hover:border-blue-500 cursor-pointer`
                                           : 'bg-slate-100/55 border-dashed border-slate-300 border-2 text-slate-400'
                                       }`}
                                       id={`collect-card-${card.id}`}
@@ -601,9 +607,13 @@ export default function CardCollection({ collectedIds, onBack, playerLevel }: Ca
 
                                           {/* メイン部分：絵文字枠と見出しを大きく */}
                                           <div className="flex items-center gap-3.5 my-0.5">
-                                            <div className="w-18 h-18 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-4.5xl shrink-0 font-mono shadow-inner">
-                                              {getTermEmoji(card.id)}
-                                            </div>
+                                            {isHQ ? (
+                                              <HqTermBadge cardId={card.id} rarity={card.rarity} size="lg" />
+                                            ) : (
+                                              <div className="w-18 h-18 rounded-2xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center text-4.5xl shrink-0 font-mono shadow-inner">
+                                                {getTermEmoji(card.id)}
+                                              </div>
+                                            )}
                                             <div className="flex flex-col min-w-0">
                                               <h4 className="font-extrabold text-[14.5px] text-slate-950 group-hover:text-blue-900 transition-colors leading-tight font-sans tracking-wide">
                                                 {card.name}
@@ -693,7 +703,11 @@ export default function CardCollection({ collectedIds, onBack, playerLevel }: Ca
                   )}
                 </span>
                 <h3 className="text-2xl md:text-3xl font-black text-slate-900 tracking-wider flex items-center gap-4 justify-center mt-3">
-                  <span className="p-3.5 bg-slate-50 border-2 border-slate-205 rounded-2xl select-none shadow-md text-5xl md:text-6xl leading-none shrink-0">{getTermEmoji(selectedCard.id)}</span>
+                  {isHQ ? (
+                    <HqTermBadge cardId={selectedCard.id} rarity={selectedCard.rarity} size="xl" />
+                  ) : (
+                    <span className="p-3.5 bg-slate-50 border-2 border-slate-205 rounded-2xl select-none shadow-md text-5xl md:text-6xl leading-none shrink-0">{getTermEmoji(selectedCard.id)}</span>
+                  )}
                   <span className="text-blue-900 font-extrabold">{selectedCard.name}</span>
                 </h3>
                 <p className="text-xs text-slate-400 font-bold pb-2 border-b border-slate-100 w-full mt-2 uppercase tracking-widest">

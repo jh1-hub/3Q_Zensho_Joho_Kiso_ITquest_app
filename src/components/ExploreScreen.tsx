@@ -9,6 +9,9 @@ import { PlayerState, MapNode, TermCard } from '../types';
 import { CLUSTERS, TERM_CARDS } from '../data/problems';
 import { getEnemyConfig, getTermEmoji } from '../utils/gameHelpers';
 import { playSE } from '../utils/sound';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
+import HqTermBadge from './HqTermBadge';
 
 interface ExploreScreenProps {
   player: PlayerState;
@@ -29,6 +32,7 @@ export default function ExploreScreen({
   onRestart,
   onGiveUp
 }: ExploreScreenProps) {
+  const { isHQ } = useGraphicsQuality();
   const [showEquipped, setShowEquipped] = useState(false);
   const [selectedCard, setSelectedCard] = useState<TermCard | null>(null);
 
@@ -91,6 +95,8 @@ export default function ExploreScreen({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-200 via-sky-50 to-emerald-50 text-slate-800 p-4 md:p-6 flex flex-col justify-between font-sans relative overflow-hidden select-none border-t-8 border-blue-500">
+      <HqBackdrop variant="world" />
+      <HqBackdrop variant="world" />
       
       {/* 優しい草原のきらめき */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.7)_0%,transparent_85%)] pointer-events-none"></div>
@@ -111,7 +117,7 @@ export default function ExploreScreen({
               </div>
               <div className="w-full h-2.5 bg-white border border-blue-300 rounded-full p-[1px] overflow-hidden shadow-inner">
                 <div 
-                  className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500"
+                  className={`bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500 ${isHQ ? 'hq-bar-gloss' : ''}`}
                   style={{ width: `${xpPercent}%` }}
                 ></div>
               </div>
@@ -124,7 +130,7 @@ export default function ExploreScreen({
               </div>
               <div className="w-full h-2.5 bg-white border border-red-300 rounded-full p-[1px] overflow-hidden shadow-inner">
                 <div 
-                  className="bg-gradient-to-r from-red-500 to-orange-400 h-full rounded-full transition-all duration-500"
+                  className={`bg-gradient-to-r from-red-500 to-orange-400 h-full rounded-full transition-all duration-500 ${isHQ ? 'hq-bar-gloss' : ''}`}
                   style={{ width: `${Math.min(100, (player.hp / player.maxHp) * 100)}%` }}
                 ></div>
               </div>
@@ -333,7 +339,11 @@ export default function ExploreScreen({
                       onClick={() => setSelectedCard(card)}
                       className="p-3 bg-slate-850/90 hover:bg-slate-800 border-2 border-indigo-500/30 hover:border-indigo-400 rounded-xl flex items-center gap-3 text-left shadow-sm cursor-pointer transition-all duration-200 hover:-translate-y-0.5 group"
                     >
-                      <span className="text-3xl select-none shrink-0 p-2 bg-slate-800 border border-indigo-500/20 rounded-lg group-hover:scale-105 transition-transform">{emoji}</span>
+                      {isHQ ? (
+                        <HqTermBadge cardId={cid} rarity={card.rarity} size="md" className="group-hover:scale-105 transition-transform" />
+                      ) : (
+                        <span className="text-3xl select-none shrink-0 p-2 bg-slate-800 border border-indigo-500/20 rounded-lg group-hover:scale-105 transition-transform">{emoji}</span>
+                      )}
                       <div className="flex flex-col min-w-0 flex-1">
                         <div className="flex justify-between items-center">
                           <span className="text-sm font-black text-white truncate group-hover:text-yellow-300 transition-colors">{card.name}</span>
@@ -420,7 +430,11 @@ export default function ExploreScreen({
 
             <div className="border-b border-slate-800 pb-3 mt-1">
               <h3 className="font-black text-2xl md:text-3xl text-yellow-300 tracking-wider flex items-center gap-3">
-                <span className="text-4xl md:text-5xl shrink-0 mr-1">{getTermEmoji(selectedCard.id)}</span>
+                {isHQ ? (
+                  <HqTermBadge cardId={selectedCard.id} rarity={selectedCard.rarity} size="lg" className="mr-1" />
+                ) : (
+                  <span className="text-4xl md:text-5xl shrink-0 mr-1">{getTermEmoji(selectedCard.id)}</span>
+                )}
                 <span className="truncate">{selectedCard.name}</span>
               </h3>
             </div>

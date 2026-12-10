@@ -6,6 +6,8 @@
 import React from 'react';
 import { ArrowLeft, Flame, Compass, Swords, Trophy, Sparkles } from 'lucide-react';
 import { quizCategories } from '../data/problems';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
 
 interface TrainingScreenProps {
   onBack: () => void;
@@ -20,8 +22,12 @@ export default function TrainingScreen({
   onStartSubcategoryTraining,
   onStartDrillTraining 
 }: TrainingScreenProps) {
+  const { isHQ } = useGraphicsQuality();
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 via-teal-100 to-sky-100 text-slate-900 p-4 md:p-8 flex flex-col font-sans select-none relative overflow-auto border-t-8 border-emerald-600">
+      <HqBackdrop variant="world" />
+      <HqBackdrop variant="world" />
       
       {/* 優しい王道ファンタジーを感じる陽光 */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.73)_0%,transparent_85%)] pointer-events-none"></div>
@@ -51,7 +57,7 @@ export default function TrainingScreen({
       </div>
 
       {/* メイン ギルドコンテナ */}
-      <div className="max-w-3xl w-full mx-auto bg-white/95 backdrop-blur-md border-3 border-emerald-600 rounded-3xl p-6 md:p-8 shadow-xl z-10 flex flex-col gap-8">
+      <div className={`max-w-3xl w-full mx-auto bg-white/95 backdrop-blur-md border-3 border-emerald-600 rounded-3xl p-6 md:p-8 shadow-xl z-10 flex flex-col gap-8 ${isHQ ? 'hq-rpg-panel' : ''}`}>
         
         {/* たんれんセクション（苦手克服） */}
         <div className="bg-indigo-50/90 border-3 border-indigo-200 p-5 md:p-6 rounded-2xl flex flex-col gap-4 relative overflow-hidden shadow-sm">

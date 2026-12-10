@@ -7,6 +7,8 @@ import React from 'react';
 import { Skull, Award, Play, Library, Zap, BookOpen, Swords, Flame, Download, Timer, User, LogIn, LogOut, ShieldCheck, RefreshCw } from 'lucide-react';
 import { TERM_CARDS } from '../data/problems';
 import type { UserProfile } from '../types';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
 
 interface TitleScreenProps {
   collectedCardIds: string[];
@@ -54,6 +56,8 @@ export default function TitleScreen({
     const secs = Math.round(seconds % 60);
     return `${mins}分 ${secs}秒`;
   };
+
+  const { isHQ } = useGraphicsQuality();
 
   const [showDetails, setShowDetails] = React.useState(false);
 
@@ -175,7 +179,9 @@ export default function TitleScreen({
 
   return (
     <div className="w-full min-h-screen bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 text-slate-800 flex flex-col items-center justify-start p-4 sm:p-6 pb-16 relative font-sans select-none border-t-8 border-blue-600 overflow-y-auto overflow-x-hidden">
-      
+      <HqBackdrop variant="world" />
+      <HqBackdrop variant="world" />
+
       {/* 優しい陽光 */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0%,transparent_80%)] pointer-events-none"></div>
       <div className="absolute -top-12 -right-12 w-64 h-64 bg-yellow-200/50 rounded-full blur-3xl pointer-events-none"></div>
@@ -308,7 +314,7 @@ export default function TitleScreen({
         </div>
 
         {/* コンセプト文・解説 */}
-        <div className="bg-blue-900 border-4 border-double border-white p-5 rounded-xl max-w-lg text-white leading-relaxed shadow-xl flex flex-col gap-3 font-sans relative">
+        <div className={`bg-blue-900 border-4 border-double border-white p-5 rounded-xl max-w-lg text-white leading-relaxed shadow-xl flex flex-col gap-3 font-sans relative ${isHQ ? 'hq-rpg-panel' : ''}`}>
           <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white"></div>
           <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white"></div>
           <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white"></div>
@@ -330,7 +336,7 @@ export default function TitleScreen({
         </div>
 
         {/* プレイヤーの進捗状況概要 */}
-        <div className="flex flex-col gap-4 max-w-2xl w-full bg-white/90 backdrop-blur-xs border-2 border-blue-400 p-5 rounded-2xl text-blue-950 shadow-lg z-10 font-sans">
+        <div className={`flex flex-col gap-4 max-w-2xl w-full bg-white/90 backdrop-blur-xs border-2 border-blue-400 p-5 rounded-2xl text-blue-950 shadow-lg z-10 font-sans ${isHQ ? 'hq-rpg-panel' : ''}`}>
           
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-blue-150 items-center text-center">
             

@@ -9,6 +9,10 @@ import { RawProblem, ActiveProblem, GameStats, TermCard } from '../types';
 import { RAW_PROBLEMS, TERM_CARDS, CLUSTERS } from '../data/problems';
 import { generateActiveProblem, shuffleArray, drawCard, getTermEmoji } from '../utils/gameHelpers';
 import { playSE } from '../utils/sound';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
+import HqCombatVfx from './HqCombatVfx';
+import HqTermBadge from './HqTermBadge';
 
 interface TimeAttackScreenProps {
   onClose: () => void;
@@ -19,6 +23,8 @@ interface TimeAttackScreenProps {
 }
 
 export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds, onUpdateStats, onAcquireCards }: TimeAttackScreenProps) {
+  const { isHQ } = useGraphicsQuality();
+
   // ゲームの状態: 'intro' | 'playing' | 'looting' | 'result'
   const [gameState, setGameState] = useState<'intro' | 'playing' | 'looting' | 'result'>('intro');
 
@@ -579,6 +585,7 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-indigo-950 to-purple-950 text-white flex flex-col justify-between items-center relative select-none font-sans py-4 px-3 md:px-6 overflow-x-hidden border-t-8 border-indigo-500">
+      <HqBackdrop variant="sanctum" />
       
       {/* 幻想的な神聖さを醸し出すグラデーション光 */}
       <div className="absolute inset-0 bg-gradient-to-tr from-cyan-550/5 via-transparent to-purple-550/10 pointer-events-none z-0" />
@@ -726,10 +733,7 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
                     </div>
 
                     {showStrikeSlash && (
-                      <div className="absolute inset-0 z-45 bg-yellow-400/25 flex items-center justify-center pointer-events-none overflow-hidden animate-pulse">
-                        <div className="absolute bg-white border h-1 w-[150%] rotate-45 shadow-[0_0_8px_#fbbf24]" />
-                        <div className="absolute bg-white border h-1 w-[150%] -rotate-45 shadow-[0_0_8px_#fbbf24]" />
-                      </div>
+                      <HqCombatVfx type="slash" />
                     )}
                   </div>
 
@@ -756,7 +760,7 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
                   </div>
                   <div className="w-full bg-slate-950 h-2 rounded-full border border-slate-700 overflow-hidden p-[1px]">
                     <div 
-                      className="bg-gradient-to-r from-cyan-650 to-cyan-400 h-full rounded-full transition-all duration-300"
+                      className={`bg-gradient-to-r from-cyan-650 to-cyan-400 h-full rounded-full transition-all duration-300 ${isHQ ? 'hq-bar-gloss' : ''}`}
                       style={{ width: `${Math.max(0, Math.min(100, (enemyHp / enemyMaxHp) * 100))}%` }}
                     ></div>
                   </div>
@@ -787,11 +791,7 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
                     </div>
 
                     {showBarrierCrack && (
-                      <div className="absolute inset-0 z-45 bg-red-800/60 flex flex-col items-center justify-center pointer-events-none">
-                        <div className="text-white font-extrabold text-[8px] bg-red-900 border border-white px-1 py-0.5 rounded text-center animate-pulse tracking-wider">
-                          🛡️ BREAK
-                        </div>
-                      </div>
+                      <HqCombatVfx type="shield-break" />
                     )}
                   </div>
 
@@ -816,7 +816,7 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
                   </div>
                   <div className="w-full bg-slate-950 h-2 rounded-full border border-slate-700 overflow-hidden p-[1px]">
                     <div 
-                      className="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full transition-all duration-300"
+                      className={`bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full transition-all duration-300 ${isHQ ? 'hq-bar-gloss' : ''}`}
                       style={{ width: `${Math.max(0, Math.min(100, (playerHp / playerMaxHp) * 100))}%` }}
                     ></div>
                   </div>
@@ -976,6 +976,8 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
                     key={card.id + '_' + idx}
                     onClick={() => setSelectedLootIndex(idx)}
                     className={`relative min-h-[340px] rounded-2xl cursor-pointer transition-all duration-300 flex flex-col justify-between p-5 bg-white shadow-md text-left font-sans ${
+                      isHQ && (card.rarity === 'SR' || card.rarity === 'UR' || card.rarity === 'LG') ? 'hq-foil-sheen' : ''
+                    } ${
                       isSelected 
                         ? 'border-4 border-yellow-500 ring-4 ring-yellow-405/40 scale-102 shadow-2xl' 
                         : 'border-2 border-slate-300/80 hover:-translate-y-1 hover:border-blue-400'
@@ -991,7 +993,11 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
 
                     {/* メイン絵文字枠と見出し */}
                     <div className="flex items-center gap-3.5 my-3 font-sans">
-                      <span className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl select-none text-3xl leading-none shrink-0">{getTermEmoji(card.id)}</span>
+                      {isHQ ? (
+                        <HqTermBadge cardId={card.id} rarity={card.rarity} size="md" />
+                      ) : (
+                        <span className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl select-none text-3xl leading-none shrink-0">{getTermEmoji(card.id)}</span>
+                      )}
                       <div className="flex flex-col text-left min-w-0 font-sans">
                         <h4 className="text-base font-black text-slate-900 leading-tight truncate group-hover:text-blue-705 transition-colors font-sans">
                           {card.name}
@@ -1123,9 +1129,13 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
                         title="タップでカード詳細を確認"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-6 h-6 rounded bg-slate-855 border border-slate-800 flex items-center justify-center text-xs shrink-0 select-none">
-                            {getTermEmoji(card.id)}
-                          </span>
+                          {isHQ ? (
+                            <HqTermBadge cardId={card.id} rarity={card.rarity} size="xs" />
+                          ) : (
+                            <span className="w-6 h-6 rounded bg-slate-855 border border-slate-800 flex items-center justify-center text-xs shrink-0 select-none">
+                              {getTermEmoji(card.id)}
+                            </span>
+                          )}
                           <span className={`text-[9px] font-black px-1 rounded shrink-0 ${
                             card.rarity === 'UR' ? 'bg-purple-900/60 text-purple-200 border border-purple-500/30' :
                             card.rarity === 'SR' ? 'bg-red-950/60 text-red-200 border border-red-500/30' :
@@ -1218,9 +1228,13 @@ export default function TimeAttackScreen({ onClose, gameStats, collectedCardIds,
 
             {/* ヘッダーエリア */}
             <div className="flex items-center gap-4 border-b border-slate-800 pb-4 z-10 font-sans">
-              <span className="p-3 bg-slate-950/80 border border-slate-800 rounded-2xl select-none text-4xl leading-none shadow-inner animate-[pulse_3s_infinite]">
-                {getTermEmoji(selectedDetailCard.id)}
-              </span>
+              {isHQ ? (
+                <HqTermBadge cardId={selectedDetailCard.id} rarity={selectedDetailCard.rarity} size="lg" />
+              ) : (
+                <span className="p-3 bg-slate-950/80 border border-slate-800 rounded-2xl select-none text-4xl leading-none shadow-inner animate-[pulse_3s_infinite]">
+                  {getTermEmoji(selectedDetailCard.id)}
+                </span>
+              )}
               <div className="flex flex-col min-w-0 font-sans">
                 <div className="flex items-center gap-2 mb-1.5 font-sans">
                   <span className={`text-[10px] font-black tracking-widest px-2.5 py-0.5 rounded border ${

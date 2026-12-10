@@ -9,6 +9,9 @@ import { TermCard } from '../types';
 import { TERM_CARDS, CLUSTERS } from '../data/problems';
 import { shuffleArray, getTermEmoji } from '../utils/gameHelpers';
 import { playSE } from '../utils/sound';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
+import HqTermBadge from './HqTermBadge';
 
 interface LootScreenProps {
   key?: string;
@@ -28,6 +31,7 @@ export default function LootScreen({
   forceFullyRandom = false,
   currentNodeType
 }: LootScreenProps) {
+  const { isHQ } = useGraphicsQuality();
   const [options, setOptions] = useState<TermCard[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [revealed, setRevealed] = useState<boolean>(false);
@@ -223,6 +227,8 @@ export default function LootScreen({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-300 via-sky-101 to-emerald-100 text-slate-800 p-4 md:p-6 flex flex-col items-center justify-center font-sans select-none relative overflow-hidden border-t-8 border-blue-600">
+      <HqBackdrop variant="world" />
+      <HqBackdrop variant="world" />
       
       {/* 優しい王道ファンタジーを感じる陽光 (トップページと統一) */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0%,transparent_80%)] pointer-events-none"></div>
@@ -257,7 +263,9 @@ export default function LootScreen({
             <div
               key={card.id + '_' + idx}
               onClick={() => handleCardClick(idx)}
-              className={`relative min-h-[340px] rounded-2xl cursor-pointer transition-all duration-300 transform-gpu hover:-translate-y-2 flex flex-col justify-between ${getMysticalCardStyle(card.rarity)} border-4 p-5 shadow-lg group`}
+              className={`relative min-h-[340px] rounded-2xl cursor-pointer transition-all duration-300 transform-gpu hover:-translate-y-2 flex flex-col justify-between ${getMysticalCardStyle(card.rarity)} ${
+                isHQ && (card.rarity === 'SR' || card.rarity === 'UR' || card.rarity === 'LG') ? 'hq-foil-sheen' : ''
+              } border-4 p-5 shadow-lg group`}
               id={`loot-card-cardbg-${idx}`}
             >
               {/* カードヘッダー */}
@@ -272,9 +280,13 @@ export default function LootScreen({
 
               {/* メイン絵文字枠と見出し */}
               <div className="flex items-center gap-4 my-3">
-                <div className="w-16 h-16 rounded-2xl bg-white border border-slate-250 flex items-center justify-center text-4.5xl shrink-0 shadow-inner">
-                  {getTermEmoji(card.id)}
-                </div>
+                {isHQ ? (
+                  <HqTermBadge cardId={card.id} rarity={card.rarity} size="lg" />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-white border border-slate-250 flex items-center justify-center text-4.5xl shrink-0 shadow-inner">
+                    {getTermEmoji(card.id)}
+                  </div>
+                )}
                 <div className="flex flex-col text-left min-w-0">
                   <h4 className="text-base md:text-lg font-black text-slate-900 leading-tight group-hover:text-blue-700 transition-colors truncate font-sans">
                     {card.name}
@@ -331,7 +343,9 @@ export default function LootScreen({
             ★ 神秘的な力が解き放たれました ★
           </div>
 
-          <div className={`w-full rounded-2xl text-slate-900 transition-all duration-300 font-sans flex flex-col justify-between ${getMysticalCardStyle(options[selectedIndex!].rarity)} border-4 p-4 sm:p-5 shadow-2.5xl relative overflow-hidden bg-white`}>
+          <div className={`w-full rounded-2xl text-slate-900 transition-all duration-300 font-sans flex flex-col justify-between ${getMysticalCardStyle(options[selectedIndex!].rarity)} ${
+            isHQ && (options[selectedIndex!].rarity === 'SR' || options[selectedIndex!].rarity === 'UR' || options[selectedIndex!].rarity === 'LG') ? 'hq-foil-sheen' : ''
+          } border-4 p-4 sm:p-5 shadow-2.5xl relative overflow-hidden bg-white`}>
             {/* 装飾コーナー */}
             <div className="absolute top-0 left-0 w-2 h-12 bg-gradient-to-b from-blue-500 to-transparent"></div>
             <div className="absolute top-0 left-0 h-2 w-12 bg-gradient-to-r from-blue-500 to-transparent"></div>
@@ -348,9 +362,13 @@ export default function LootScreen({
 
             {/* メイン部分：絵文字枠と見出し */}
             <div className="flex items-center gap-4 mt-3 font-sans">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border flex items-center justify-center text-3.5xl sm:text-4.5xl shrink-0 shadow-sm">
-                {getTermEmoji(options[selectedIndex!].id)}
-              </div>
+              {isHQ ? (
+                <HqTermBadge cardId={options[selectedIndex!].id} rarity={options[selectedIndex!].rarity} size="lg" />
+              ) : (
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border flex items-center justify-center text-3.5xl sm:text-4.5xl shrink-0 shadow-sm">
+                  {getTermEmoji(options[selectedIndex!].id)}
+                </div>
+              )}
               <div className="flex flex-col min-w-0 text-left">
                 <h3 className="text-lg sm:text-xl font-black tracking-normal text-blue-900 leading-tight">
                   {options[selectedIndex!].name}

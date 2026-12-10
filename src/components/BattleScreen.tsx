@@ -9,6 +9,11 @@ import { BattleState, TermCard, RawProblem } from '../types';
 import { TERM_CARDS } from '../data/problems';
 import { getTermEmoji, getEnemyConfig } from '../utils/gameHelpers';
 import { playSE } from '../utils/sound';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import { HQ_HERO_IMAGE } from '../assets/hqAssets';
+import HqBackdrop from './HqBackdrop';
+import HqCombatVfx from './HqCombatVfx';
+import HqTermBadge from './HqTermBadge';
 
 interface BattleScreenProps {
   battleState: BattleState;
@@ -32,6 +37,9 @@ export default function BattleScreen({
   onFinishBattle,
   onGameOver
 }: BattleScreenProps) {
+  const { isHQ } = useGraphicsQuality();
+  const [hqPlayerImgFailed, setHqPlayerImgFailed] = useState(false);
+
   const {
     currentNode,
     activeProblem,
@@ -332,6 +340,7 @@ export default function BattleScreen({
   const renderEnemyVisual = () => {
     const isBoss = currentNode.type === 'boss';
     const isHard = currentNode.type === 'battle_hard';
+    const isDailyNode = Boolean(currentNode.id?.startsWith('daily_'));
     const bgImage = currentNode.monsterImagePath || getEnemyImage(enemyName);
 
     return (
@@ -347,7 +356,7 @@ export default function BattleScreen({
           }}
           alt={enemyName} 
           className={`absolute inset-0 w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500 ${
-            currentNode.id?.startsWith('daily_') ? 'invert hue-rotate-180 brightness-110 opacity-80' : ''
+            isDailyNode ? 'invert hue-rotate-180 brightness-110 opacity-80' : ''
           }`}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-blue-950/40 via-transparent to-transparent"></div>
@@ -363,13 +372,7 @@ export default function BattleScreen({
 
         {/* プレイヤーからの超電導スラッシュ攻撃エフェクト */}
         {showStrikeSlash && (
-          <div className="absolute inset-0 z-40 bg-yellow-400/20 flex items-center justify-center pointer-events-none overflow-hidden animate-[pulse_0.15s_infinite]">
-            {/* 閃光斜線1 */}
-            <div className="absolute bg-white border-2 border-yellow-300 h-1.5 w-[160%] rotate-45 shadow-[0_0_12px_#fbbf24] animate-[ping_0.25s_ease-out_infinite]" />
-            {/* 閃光斜線2 */}
-            <div className="absolute bg-white border-2 border-yellow-300 h-1.5 w-[160%] -rotate-45 shadow-[0_0_12px_#fbbf24] animate-[ping_0.25s_ease-out_infinite]" />
-            <div className="absolute text-yellow-100 drop-shadow-[0_4px_10px_#f59e0b] font-black text-3xl animate-bounce">⚡⚡</div>
-          </div>
+          <HqCombatVfx type="slash" />
         )}
       </div>
     );
@@ -396,16 +399,7 @@ export default function BattleScreen({
 
         {/* 敵からの痛恨のバリア破壊被弾エフェクト */}
         {showBarrierCrack && (
-          <div className="absolute inset-0 z-40 bg-red-800/60 flex flex-col items-center justify-center pointer-events-none overflow-hidden">
-            {/* 水平の強サイバー警告グリッド線 */}
-            <div className="absolute left-0 right-0 h-1 bg-red-400 opacity-80" style={{ top: '30%' }}></div>
-            <div className="absolute left-0 right-0 h-1 bg-red-450 opacity-80" style={{ top: '65%' }}></div>
-            <div className="text-white font-extrabold text-[11px] bg-red-900 border border-white px-2 py-0.5 rounded text-center shadow-md uppercase tracking-wider scale-110 animate-pulse">
-              🛡️ BARRIER BREAK
-            </div>
-            {/* 血飛沫的な赤い網目のグリフ */}
-            <div className="absolute inset-0 border-4 border-dashed border-red-500 opacity-60"></div>
-          </div>
+          <HqCombatVfx type="shield-break" />
         )}
       </div>
     );
@@ -421,6 +415,8 @@ export default function BattleScreen({
         ? 'bg-gradient-to-b from-indigo-950 via-slate-900 to-purple-950 text-slate-100 border-t-8 border-purple-500' 
         : 'bg-gradient-to-b from-sky-200 via-sky-50 to-emerald-50 text-slate-800 border-t-8 border-blue-500'
     }`}>
+      <HqBackdrop variant={isDaily ? 'sanctum' : 'world'} />
+      <HqBackdrop variant={isDaily ? 'sanctum' : 'world'} />
       
       {/* タイムアウト/被弾時の血湧きフラッシュ（赤） */}
       <div className={`absolute inset-0 bg-red-600/35 pointer-events-none transition-opacity duration-150 ${playerFlash ? 'opacity-100' : 'opacity-0'} z-50`}></div>
@@ -502,7 +498,7 @@ export default function BattleScreen({
               </div>
               <div className="w-full bg-blue-950 h-3 rounded-full border-2 border-white overflow-hidden p-[1px]">
                 <div 
-                  className="bg-gradient-to-r from-red-650 to-red-500 h-full rounded-full transition-all duration-350"
+                  className={`bg-gradient-to-r from-red-650 to-red-500 h-full rounded-full transition-all duration-350 ${isHQ ? 'hq-bar-gloss' : ''}`}
                   style={{ width: `${enemyHpPercent}%` }}
                 ></div>
               </div>
@@ -542,7 +538,7 @@ export default function BattleScreen({
               </div>
               <div className="w-full bg-blue-950 h-3 rounded-full border-2 border-white overflow-hidden p-[1px]">
                 <div 
-                  className="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full transition-all duration-350 animate-pulse"
+                  className={`bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full transition-all duration-350 animate-pulse ${isHQ ? 'hq-bar-gloss' : ''}`}
                   style={{ width: `${Math.max(0, Math.min(100, (playerHp / playerMaxHp) * 100))}%` }}
                 ></div>
               </div>
@@ -603,7 +599,7 @@ export default function BattleScreen({
                 isDaily ? 'bg-purple-950/50 border-purple-800/60' : 'bg-amber-900/10 border-amber-900/30'
               }`}>
                 <div 
-                  className={`h-full rounded-full transition-all duration-300 ${
+                  className={`h-full rounded-full transition-all duration-300 ${isHQ ? 'hq-bar-gloss' : ''} ${
                     timeLeft <= 8 ? 'bg-gradient-to-r from-red-600 to-red-500 animate-pulse' :
                     timeLeft <= 15 ? 'bg-gradient-to-r from-orange-500 to-amber-500' :
                     'bg-gradient-to-r from-indigo-600 to-indigo-400'
@@ -719,7 +715,11 @@ export default function BattleScreen({
               return (
                 <div className="bg-blue-950 p-4 rounded-xl border-2 border-blue-800 text-left flex flex-col gap-2.5">
                   <h4 className="font-extrabold text-lg md:text-xl text-yellow-300 flex items-center gap-2.5 mt-1 border-b border-blue-900 pb-2">
-                    <span className="text-2xl md:text-3xl p-1 bg-blue-900/40 rounded-lg">{getTermEmoji(activeProblem.raw.id)}</span>
+                    {isHQ ? (
+                      <HqTermBadge cardId={activeProblem.raw.id} size="md" />
+                    ) : (
+                      <span className="text-2xl md:text-3xl p-1 bg-blue-900/40 rounded-lg">{getTermEmoji(activeProblem.raw.id)}</span>
+                    )}
                     <span>{activeProblem.raw.termName}</span>
                   </h4>
                   <p className="text-xs md:text-sm text-blue-50 font-bold leading-relaxed bg-blue-900/40 p-3 rounded-lg border border-blue-800/60">

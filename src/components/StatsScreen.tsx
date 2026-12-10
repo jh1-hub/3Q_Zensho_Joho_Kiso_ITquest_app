@@ -10,6 +10,9 @@ import { TERM_CARDS, quizCategories, CLUSTERS } from '../data/problems';
 import { getTermEmoji } from '../utils/gameHelpers';
 import { secureStorage } from '../utils/secureStorage';
 import { updateUserProfile } from '../lib/supabaseClient';
+import { useGraphicsQuality } from '../contexts/GraphicsContext';
+import HqBackdrop from './HqBackdrop';
+import HqTermBadge from './HqTermBadge';
 
 interface StatsScreenProps {
   gameStats: GameStats;
@@ -44,6 +47,8 @@ export default function StatsScreen({
   isSyncing,
   onDebugGoToResult
 }: StatsScreenProps) {
+  const { isHQ } = useGraphicsQuality();
+
   // 大カテゴリ選択タブ (すべて, 1, 2, 3)
   const [activeTab, setActiveTab] = useState<string>('all');
   const [activeSubcategoryId, setActiveSubcategoryId] = useState<string>('all');
@@ -861,14 +866,16 @@ export default function StatsScreen({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-300 via-sky-101 to-emerald-100 text-slate-800 p-4 md:p-6 flex flex-col font-sans select-none relative overflow-y-auto border-t-8 border-blue-600">
-      
+      <HqBackdrop variant="world" />
+      <HqBackdrop variant="world" />
+
       {/* 優しい王道ファンタジーを感じる陽光 */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.6)_0%,transparent_80%)] pointer-events-none"></div>
       <div className="absolute -top-12 -right-12 w-64 h-64 bg-yellow-200/50 rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-emerald-200/30 rounded-full blur-3xl pointer-events-none"></div>
 
       {/* ヘッダー */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between mb-6 z-10 border-b border-blue-200 pb-4">
+      <div className="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 mb-6 z-10 border-b border-blue-200 pb-4">
         <button
           onClick={onBack}
           className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 rounded-xl text-slate-100 font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md"
@@ -883,7 +890,7 @@ export default function StatsScreen({
         </h1>
         
         {/* アクションボタン群 */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {onManualSync && (
             <button
               onClick={async () => {
@@ -891,7 +898,7 @@ export default function StatsScreen({
                 await onManualSync();
               }}
               disabled={isSyncing}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-extrabold rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md hover:shadow-lg disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-extrabold rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md hover:shadow-lg disabled:opacity-50 whitespace-nowrap shrink-0"
               title="最新の成績・獲得カードを先生の管理画面へ送信同期"
               id="stats-manual-sync-btn"
             >
@@ -908,7 +915,7 @@ export default function StatsScreen({
                 onManualSync();
               }
             }}
-            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 border-2 border-emerald-400 text-white font-extrabold rounded-xl text-xs uppercase tracking-widest transition-all cursor-pointer shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 border-2 border-emerald-400 text-white font-extrabold rounded-xl text-xs uppercase tracking-widest transition-all cursor-pointer shadow-lg hover:shadow-xl hover:-translate-y-0.5 whitespace-nowrap shrink-0"
             id="trigger-report-btn"
           >
             <FileText size={15} className="animate-pulse" />
@@ -1178,9 +1185,13 @@ export default function StatsScreen({
                         >
                           {/* 用語名 & レア度 & 所属カテゴリ */}
                           <div className="flex items-center gap-2.5 min-w-[200px] shrink-0">
-                            <div className="w-8 h-8 rounded bg-white border border-slate-200 flex items-center justify-center text-lg shrink-0 select-none shadow-2xs">
-                              {getTermEmoji(card.id)}
-                            </div>
+                            {isHQ ? (
+                              <HqTermBadge cardId={card.id} rarity={card.rarity} size="sm" />
+                            ) : (
+                              <div className="w-8 h-8 rounded bg-white border border-slate-200 flex items-center justify-center text-lg shrink-0 select-none shadow-2xs">
+                                {getTermEmoji(card.id)}
+                              </div>
+                            )}
                             <div>
                               <h4 className="font-black text-xs text-slate-900 leading-tight font-sans">
                                 {card.name}
